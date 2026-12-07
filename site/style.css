@@ -1,0 +1,1309 @@
+/* SPDX-FileCopyrightText: 2026 Eta
+
+   SPDX-License-Identifier: Zlib
+ */
+
+/* The colours are those of dark amethyst. Surfaces and controls are purple.
+   Citrine, the yellow quartz that grows beside amethyst, is kept for the one
+   thing that needs to stand apart, which is an edge of the crop that is held
+   to the block grid. */
+
+:root {
+  color-scheme: dark;
+
+  --ground: #140e1d;
+  --stage: #0d0914;
+  --panel: #1d1529;
+  --raised: #281c39;
+  --line: #3a2b52;
+  --line-strong: #5a447f;
+  /* The outline of a control has to stand out from the surface behind it by a
+     ratio of three to one, and the two line colours above fall short of that. */
+  --control-line: #8a76b0;
+  --text: #ece4f7;
+  --muted: #ab99c6;
+  --amethyst: #b48cf2;
+  --amethyst-bright: #cdb0fa;
+  --amethyst-deep: #6f45c4;
+  --citrine: #f0c75e;
+  --rose: #f490ae;
+  --ink: #170d26;
+
+  --sans: Seravek, "Gill Sans Nova", Ubuntu, Calibri, "DejaVu Sans", source-sans-pro, sans-serif;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "URW Palladio L", P052, "Book Antiqua", serif;
+
+  --panel-width: 22rem;
+  --radius: 6px;
+  /* This is the side of the square around a handle that takes the pointer. */
+  --handle-reach: 28px;
+  --handle-size: 11px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* Some wording is for visitors with a keyboard and a mouse and some is for
+   visitors with a touch screen alone. Both are in the page, each marked for
+   its audience, and the script says which audience is present by a class on
+   the root element. */
+html:not(.touch-only) [data-for="touch"],
+html.touch-only [data-for="keyboard"] {
+  display: none;
+}
+
+html {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100%;
+  height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  background: var(--ground);
+  color: var(--text);
+  font: 1rem/1.45 var(--sans);
+  font-variant-numeric: tabular-nums;
+}
+
+h1,
+h2 {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 500;
+  letter-spacing: 0.005em;
+}
+
+p {
+  margin: 0;
+}
+
+small {
+  font-size: 0.85rem;
+}
+
+a {
+  color: inherit;
+}
+
+/* This is a link for keyboard users that jumps past the handles of the crop
+   to the settings. It shows only while it has the focus. */
+.skip-link {
+  position: absolute;
+  left: 0.5rem;
+  top: -4rem;
+  z-index: 5;
+  padding: 0.5rem 0.9rem;
+  background: var(--amethyst);
+  color: var(--ink);
+  border-radius: var(--radius);
+  font-weight: 600;
+}
+
+.skip-link:focus {
+  top: 0.5rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+
+/* Controls */
+
+button,
+select,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.25rem;
+  padding: 0.35rem 0.9rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+button.primary {
+  background: var(--amethyst);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+button.primary:hover {
+  background: var(--amethyst-bright);
+}
+
+button.quiet {
+  background: var(--raised);
+  border-color: var(--control-line);
+}
+
+button.quiet:hover:not(:disabled, [aria-disabled="true"]) {
+  border-color: var(--amethyst-bright);
+}
+
+button.quiet[aria-pressed="true"] {
+  background: var(--amethyst-deep);
+  border-color: var(--amethyst-bright);
+}
+
+button.small {
+  min-height: 1.9rem;
+  padding: 0.15rem 0.6rem;
+  font-size: 0.9rem;
+}
+
+button:disabled,
+button[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: default;
+}
+
+input[type="number"],
+input[type="text"],
+select {
+  width: 100%;
+  min-height: 2.25rem;
+  padding: 0.3rem 0.5rem;
+  background: var(--stage);
+  border: 1px solid var(--control-line);
+  border-radius: var(--radius);
+}
+
+input[type="number"]:hover,
+input[type="text"]:hover,
+select:hover {
+  border-color: var(--amethyst-bright);
+}
+
+input[type="checkbox"] {
+  width: 1.15rem;
+  height: 1.15rem;
+  margin: 0.15rem 0 0;
+  accent-color: var(--amethyst);
+  flex: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--amethyst-bright);
+  outline-offset: 2px;
+}
+
+/* This is a round button that opens and closes a short explanation placed
+   right after its control. */
+.tip-button {
+  flex: none;
+  width: 1.6rem;
+  height: 1.6rem;
+  min-height: 0;
+  padding: 0;
+  background: none;
+  border: 1px solid var(--control-line);
+  border-radius: 50%;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+  /* The visible circle is small, but the area that takes the pointer is larger. */
+  position: relative;
+}
+
+.tip-button::after {
+  content: "";
+  position: absolute;
+  inset: -0.5rem;
+}
+
+.tip-button:hover,
+.tip-button[aria-expanded="true"] {
+  color: var(--text);
+  border-color: var(--amethyst-bright);
+}
+
+.tip-button[aria-expanded="true"] {
+  background: var(--amethyst-deep);
+}
+
+.tip {
+  padding: 0.55rem 0.75rem;
+  background: var(--raised);
+  border-left: 3px solid var(--amethyst);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  font-size: 0.9rem;
+  text-wrap: pretty;
+}
+
+/* This is the label that appears beside a button under the mouse or the
+   keyboard focus. The script places it. */
+.tooltip {
+  position: fixed;
+  z-index: 10;
+  max-width: 16rem;
+  padding: 0.3rem 0.6rem;
+  background: var(--text);
+  color: var(--ink);
+  border-radius: var(--radius);
+  font-size: 0.85rem;
+}
+
+
+/* Masthead */
+
+/* An installed copy of the page draws under the notch and the rounded corners
+   of a phone, so the paddings make room for them. */
+.masthead {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: max(0.6rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) 0.6rem max(1rem, env(safe-area-inset-left));
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.masthead h1 {
+  flex: none;
+  font-size: 1.25rem;
+  white-space: nowrap;
+}
+
+.masthead-buttons {
+  display: flex;
+  flex: none;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+/* The help button shrinks to a question mark where space is short. */
+.short-label {
+  display: none;
+}
+
+.file-facts {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.file-name {
+  color: var(--text);
+  margin-right: 0.5rem;
+}
+
+
+/* Welcome screen */
+
+.welcome {
+  display: grid;
+  justify-items: center;
+  align-items: center;
+  padding: 1.5rem;
+  overflow: auto;
+}
+
+.drop-target {
+  display: grid;
+  justify-items: center;
+  gap: 1.1rem;
+  width: min(100%, 36rem);
+  padding: 2.5rem 2rem;
+  border: 1px dashed var(--line-strong);
+  border-radius: 14px;
+  text-align: center;
+}
+
+.welcome.dragging .drop-target,
+.workspace.dragging .stage {
+  border-color: var(--amethyst);
+  background: rgba(180, 140, 242, 0.07);
+}
+
+.drop-target h2 {
+  font-size: 1.9rem;
+}
+
+.lede {
+  max-width: 30rem;
+  text-wrap: pretty;
+}
+
+.aside,
+.credit {
+  color: var(--muted);
+  font-size: 0.9rem;
+  max-width: 30rem;
+  text-wrap: pretty;
+}
+
+.problem {
+  padding: 0.6rem 0.8rem;
+  border-left: 3px solid var(--rose);
+  background: rgba(244, 144, 174, 0.1);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  font-size: 0.92rem;
+  text-align: left;
+}
+
+.problem p + p {
+  margin-top: 0.4rem;
+}
+
+/* These words are for a visitor whose browser never ran the page's script. The
+   script hides them as its first act. They wait three seconds before they
+   show, so that a slow connection does not flash them at everyone else. */
+.startup-problem {
+  position: fixed;
+  left: 50%;
+  top: 4.5rem;
+  z-index: 5;
+  transform: translateX(-50%);
+  width: min(34rem, calc(100% - 2rem));
+  background: #3a1c33;
+  animation: show-late 0s 3s both;
+}
+
+@keyframes show-late {
+  from { visibility: hidden; }
+  to { visibility: visible; }
+}
+
+/* This is an image drawn as a grid of blocks, with a crop frame that sits on
+   block boundaries. The grid lines are stripes of the page colour laid over a
+   gradient. */
+.blocks {
+  --block: 26px;
+  position: relative;
+  max-width: 100%;
+  width: calc(var(--block) * 11 + 2px);
+  height: calc(var(--block) * 6 + 2px);
+  overflow: hidden;
+  background:
+    repeating-linear-gradient(90deg, var(--ground) 0 2px, transparent 2px var(--block)),
+    repeating-linear-gradient(0deg, var(--ground) 0 2px, transparent 2px var(--block)),
+    radial-gradient(circle at 68% 38%, #e9d8ff 0%, #b48cf2 22%, #6f45c4 52%, #3a2168 78%, #24143f 100%);
+}
+
+.blocks-frame {
+  position: absolute;
+  left: calc(var(--block) * 4);
+  top: var(--block);
+  width: calc(var(--block) * 5 + 2px);
+  height: calc(var(--block) * 4 + 2px);
+  border: 2px solid var(--citrine);
+  box-shadow: 0 0 0 100vmax rgba(20, 14, 29, 0.72);
+}
+
+
+/* Workspace */
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--panel-width);
+  min-height: 0;
+}
+
+.stage-column {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-width: 0;
+  min-height: 0;
+}
+
+.stage {
+  position: relative;
+  overflow: hidden;
+  background: var(--stage);
+  border: 1px solid transparent;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: crosshair;
+}
+
+.canvas {
+  position: absolute;
+  overflow: hidden;
+}
+
+.picture {
+  position: absolute;
+  left: 0;
+  top: 0;
+  max-width: none;
+  transform-origin: 0 0;
+  /* The page turns the image itself, using the orientation read from the
+     file, so that the selection and the image cannot disagree. */
+  image-orientation: none;
+  pointer-events: none;
+}
+
+.picture.sharp {
+  image-rendering: pixelated;
+}
+
+.block-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background-image:
+    linear-gradient(90deg, rgba(240, 199, 94, 0.5) 0 1px, transparent 1px),
+    linear-gradient(0deg, rgba(240, 199, 94, 0.5) 0 1px, transparent 1px);
+}
+
+.shade {
+  position: absolute;
+  box-shadow: 0 0 0 200vmax rgba(13, 9, 20, 0.66);
+  pointer-events: none;
+}
+
+/* This is the frame of the crop. An edge that is held to the block grid is
+   gold and thicker than a free one, so that the two differ by more than
+   colour. */
+.selection {
+  --free: rgba(255, 255, 255, 0.92);
+  --held: var(--citrine);
+  position: absolute;
+  border: 1px solid var(--free);
+  cursor: move;
+  /* A dark line outside the light one keeps the frame visible on any
+     image. */
+  box-shadow: 0 0 0 1px rgba(13, 9, 20, 0.7);
+}
+
+.selection.held-left {
+  border-left: 3px solid var(--held);
+}
+
+.selection.held-top {
+  border-top: 3px solid var(--held);
+}
+
+.selection.held-right {
+  border-right: 3px solid var(--held);
+}
+
+.selection.held-bottom {
+  border-bottom: 3px solid var(--held);
+}
+
+.selection.covers-all,
+.stage.draws-anywhere .selection {
+  cursor: crosshair;
+}
+
+.selection:focus-visible {
+  outline-offset: 4px;
+}
+
+/* A handle is a small visible square inside a larger area that takes the
+   pointer. */
+.handle {
+  position: absolute;
+  width: var(--handle-reach);
+  height: var(--handle-reach);
+  min-height: 0;
+  margin: calc(var(--handle-reach) / -2) 0 0 calc(var(--handle-reach) / -2);
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  touch-action: none;
+}
+
+.handle::before {
+  content: "";
+  width: var(--handle-size);
+  height: var(--handle-size);
+  background: var(--free);
+  border: 1px solid rgba(13, 9, 20, 0.8);
+  border-radius: 2px;
+}
+
+.handle:focus-visible {
+  outline: none;
+}
+
+.handle:focus-visible::before {
+  outline: 2px solid var(--amethyst-bright);
+  outline-offset: 2px;
+}
+
+.handle[data-x="0"] { left: 0; }
+.handle[data-x="0.5"] { left: 50%; }
+.handle[data-x="1"] { left: 100%; }
+.handle[data-y="0"] { top: 0; }
+.handle[data-y="0.5"] { top: 50%; }
+.handle[data-y="1"] { top: 100%; }
+
+.handle[data-x="0"][data-y="0"],
+.handle[data-x="1"][data-y="1"] { cursor: nwse-resize; }
+.handle[data-x="1"][data-y="0"],
+.handle[data-x="0"][data-y="1"] { cursor: nesw-resize; }
+.handle[data-x="0.5"] { cursor: ns-resize; }
+.handle[data-y="0.5"] { cursor: ew-resize; }
+
+/* While the key that pans is held, a drag from anywhere on the stage moves the
+   view, the rectangle and its handles included, and the pointer says so on all
+   of them. These rules come after the rules for the handles because they have
+   to override them. */
+.stage.panning,
+.stage.panning :is(.selection, .handle) {
+  cursor: grab;
+}
+
+.stage.dragging-view,
+.stage.dragging-view :is(.selection, .handle) {
+  cursor: grabbing;
+}
+
+/* Edge handles take the colour of their edge. */
+.selection.held-left .handle[data-x="0"][data-y="0.5"]::before,
+.selection.held-right .handle[data-x="1"][data-y="0.5"]::before,
+.selection.held-top .handle[data-x="0.5"][data-y="0"]::before,
+.selection.held-bottom .handle[data-x="0.5"][data-y="1"]::before {
+  background: var(--held);
+}
+
+/* On a small selection the edge handles would sit on top of the corners. */
+.selection.narrow .handle[data-x="0.5"],
+.selection.short .handle[data-y="0.5"] {
+  display: none;
+}
+
+/* Composition guides are drawn twice, a wide dark line under a thin light
+   one, so that they show on any image. */
+.guides {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.guides path {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+
+.guide-shadow {
+  stroke: rgba(13, 9, 20, 0.35);
+  stroke-width: 3;
+}
+
+.guide-line {
+  stroke: rgba(255, 255, 255, 0.6);
+  stroke-width: 1;
+}
+
+.size-tag {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  transform: translate(-50%, 12px);
+  padding: 0.1rem 0.5rem;
+  background: rgba(13, 9, 20, 0.85);
+  border-radius: 999px;
+  font-size: 0.85rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.selection.tag-inside .size-tag {
+  top: auto;
+  bottom: 0;
+  transform: translate(-50%, -12px);
+}
+
+/* This note says why a file dropped on an open image could not be opened. A
+   press on the stage puts it away. */
+.stage-problem {
+  position: absolute;
+  left: 50%;
+  top: 0.75rem;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 1.5rem);
+  background: #3a1c33;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
+}
+
+/* This hint is shown over the image while a file is dragged over the page. */
+.drop-hint {
+  position: absolute;
+  inset: 0;
+  display: none;
+  place-items: center;
+  background: rgba(13, 9, 20, 0.6);
+  font-family: var(--serif);
+  font-size: 1.6rem;
+  pointer-events: none;
+}
+
+.workspace.dragging .drop-hint {
+  display: grid;
+}
+
+.stage-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.45rem max(0.75rem, env(safe-area-inset-right)) 0.45rem max(0.75rem, env(safe-area-inset-left));
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.zoom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.zoom button {
+  min-height: 2rem;
+  padding: 0.2rem 0.65rem;
+}
+
+.zoom output {
+  min-width: 3.4rem;
+  text-align: center;
+  font-size: 0.9rem;
+}
+
+/* These controls step through the images when several are open. */
+.member-choice {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.member-choice button {
+  min-height: 2rem;
+  padding: 0.2rem 0.65rem;
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+.member-choice select {
+  width: auto;
+  min-width: 0;
+  max-width: 14rem;
+  min-height: 2rem;
+  padding: 0.2rem 0.4rem;
+  font-size: 0.9rem;
+}
+
+.member-choice output {
+  color: var(--muted);
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.guide-choice {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.guide-choice select {
+  width: auto;
+  min-height: 2rem;
+  padding: 0.2rem 0.4rem;
+  color: var(--text);
+  font-size: 0.9rem;
+}
+
+.stage-help,
+.stage-note {
+  flex: 1;
+  min-width: 12rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+/* A note about the preview takes the place of the usual help line. */
+.stage-note {
+  color: var(--citrine);
+}
+
+
+/* Side panel */
+
+.panel {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-height: 0;
+  border-left: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.panel-scroll {
+  overflow-y: auto;
+  padding: 0.25rem max(1rem, env(safe-area-inset-right)) 1rem 1rem;
+}
+
+.group {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem 0;
+}
+
+.group + .group {
+  border-top: 1px solid var(--line);
+}
+
+.group h2 {
+  font-size: 1.15rem;
+}
+
+.group-head {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.group-head h2 {
+  margin-right: auto;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.fields label,
+.shape {
+  display: grid;
+  gap: 0.2rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.fields input,
+.shape select,
+.choice select {
+  color: var(--text);
+  font-size: 1rem;
+}
+
+/* The spin buttons take a third of a field this narrow, and the arrow keys
+   do the same job. */
+.fields input {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.fields input::-webkit-inner-spin-button,
+.fields input::-webkit-outer-spin-button {
+  appearance: none;
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.shape-row {
+  display: flex;
+  align-items: end;
+  gap: 0.5rem;
+}
+
+.shape {
+  flex: 1;
+  min-width: 0;
+}
+
+/* These rules lay out the line that asks for the name of a preset, and a line
+   of small buttons with a remark beside them. */
+.preset-form {
+  display: flex;
+  align-items: end;
+  gap: 0.5rem;
+}
+
+.preset-form input {
+  width: 100%;
+  min-width: 0;
+  color: var(--text);
+  font-size: 1rem;
+}
+
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* A line that holds only an empty remark and hidden buttons takes no
+   room. */
+.button-row:not(:has(> button:not([hidden]))):has(> .hint:empty) {
+  display: none;
+}
+
+/* This list shows every stored preset in the help dialog. Each line has
+   the name of a preset, a description of its rectangle, and a button. */
+.all-presets {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0.5rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.all-presets li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 0.75rem;
+}
+
+.all-presets span {
+  overflow-wrap: anywhere;
+}
+
+.all-presets small {
+  grid-row: 2;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.all-presets button {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+}
+
+/* A remark takes the room left over by the buttons. */
+.button-row p.hint {
+  flex: 1;
+  min-width: 0;
+}
+
+/* This margin lines the button up with the middle of the controls beside it,
+   which sit under a label. */
+.shape-row .tip-button {
+  margin-bottom: 0.3rem;
+}
+
+.keeps {
+  font-size: 0.95rem;
+}
+
+.hint,
+.check small,
+.choice small {
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-wrap: pretty;
+}
+
+/* This is a line of text or a control with the button for its explanation at
+   the far end. */
+.hint-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+/* This is a sample of a held edge, to go with the words that describe it. */
+.swatch {
+  display: inline-block;
+  width: 1em;
+  height: 3px;
+  margin-right: 0.4em;
+  vertical-align: 0.25em;
+  background: var(--citrine);
+}
+
+.check {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  cursor: pointer;
+}
+
+.check small {
+  display: block;
+}
+
+.check-list {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.check-list:empty {
+  display: none;
+}
+
+.check .size {
+  margin-left: 0.4rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.choice {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.action {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.85rem max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.action .primary {
+  min-height: 2.75rem;
+  font-size: 1.05rem;
+}
+
+.action .primary.working {
+  background: var(--raised);
+  color: var(--text);
+  border-color: var(--control-line);
+  cursor: progress;
+  opacity: 1;
+}
+
+/* The choice of how several crops are saved sits on one line to keep this
+   part of the panel low, because on a narrow screen it stays over the page. */
+.save-choice {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.save-as {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.save-as label {
+  white-space: nowrap;
+}
+
+.save-as select {
+  flex: 1;
+  min-width: 0;
+}
+
+/* This is the crop button, with the button that stops a batch beside it. */
+.crop-row {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.crop-row .primary {
+  flex: 1;
+}
+
+.crop-row .quiet {
+  min-height: 2.75rem;
+}
+
+/* The line that says which file was saved stays quiet. Warnings about the file
+   sit above it in the shared block for problems. */
+.saved {
+  color: var(--muted);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.saved a {
+  color: var(--text);
+}
+
+
+/* Help dialog */
+
+.help {
+  width: min(40rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  padding: 1.4rem 1.6rem 1.25rem;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--control-line);
+  border-radius: 12px;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.6);
+}
+
+.help::backdrop {
+  background: rgba(13, 9, 20, 0.7);
+}
+
+/* The heading and the button that closes the dialog stay in view while the
+   text scrolls under them. The button comes first among the things that can
+   take the focus, so the dialog opens at its top. */
+.help-head {
+  position: sticky;
+  top: -1.4rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: -1.4rem -1.6rem 0.75rem;
+  padding: 1rem 1.6rem 0.75rem;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+
+.help h2 {
+  font-size: 1.5rem;
+}
+
+.help h3 {
+  margin: 1.1rem 0 0.3rem;
+  font-family: var(--sans);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.help p {
+  text-wrap: pretty;
+}
+
+/* This is a list of gestures or keys, each with its effect beside it. */
+.keys {
+  display: grid;
+  grid-template-columns: minmax(8rem, auto) minmax(0, 1fr);
+  gap: 0.3rem 1rem;
+  margin: 0.4rem 0 0;
+  font-size: 0.95rem;
+}
+
+.keys dt {
+  color: var(--amethyst-bright);
+}
+
+.keys dd {
+  margin: 0;
+}
+
+.help .credit {
+  margin-top: 1.25rem;
+  max-width: none;
+}
+
+
+/* A finger needs a larger target than a mouse pointer does. */
+
+@media (pointer: coarse) {
+  :root {
+    --handle-reach: 44px;
+    --handle-size: 15px;
+  }
+
+  .zoom button,
+  .member-choice button,
+  .member-choice select,
+  .guide-choice select,
+  button.small {
+    min-height: 2.5rem;
+  }
+
+  .member-choice button {
+    min-width: 2.5rem;
+  }
+
+  .tip-button {
+    width: 1.9rem;
+    height: 1.9rem;
+  }
+
+  input[type="checkbox"] {
+    width: 1.4rem;
+    height: 1.4rem;
+    margin-top: 0;
+  }
+}
+
+
+/* Narrow screens stack the panel under the image and let the page scroll. */
+
+@media (max-width: 52rem) {
+  html {
+    /* This padding keeps a control that takes the focus clear of the crop
+       button, which stays at the bottom of the screen. */
+    scroll-padding-bottom: 6rem;
+  }
+
+  body {
+    height: auto;
+    min-height: 100dvh;
+  }
+
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .stage-column {
+    grid-template-rows: 62svh auto;
+  }
+
+  /* A grid item can only stick inside its own grid cell, so the panel
+     stops being a grid here to let the crop button stick to the bottom of
+     the screen. */
+  .panel {
+    display: block;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .panel-scroll {
+    overflow: visible;
+  }
+
+  .action {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    background: var(--panel);
+  }
+
+  .stage-help {
+    display: none;
+  }
+
+  /* Phone browsers zoom the page when a control with small text takes the
+     focus. */
+  .guide-choice select,
+  .member-choice select {
+    font-size: 1rem;
+  }
+
+  /* The images get a row of their own, with the list as wide as the row
+     allows. */
+  .member-choice {
+    flex: 1 1 100%;
+  }
+
+  .member-choice select {
+    flex: 1;
+    max-width: none;
+  }
+
+  .masthead {
+    gap: 0.6rem;
+    padding: max(0.5rem, env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-right)) 0.5rem max(0.75rem, env(safe-area-inset-left));
+  }
+
+  .panel-scroll,
+  .action {
+    padding-left: max(1rem, env(safe-area-inset-left));
+  }
+
+  .masthead h1 {
+    font-size: 1.05rem;
+  }
+
+  /* With a file open, its name matters more than the name of the page. */
+  .masthead:has(.file-facts:not([hidden])) h1 {
+    display: none;
+  }
+
+  .file-facts span:last-child {
+    display: none;
+  }
+
+  .long-label {
+    display: none;
+  }
+
+  .short-label {
+    display: inline;
+  }
+
+  .drop-target {
+    padding: 1.75rem 1.1rem;
+  }
+
+  .keys {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .keys dd {
+    margin-bottom: 0.5rem;
+  }
+}
+
+
+/* For visitors who ask their system for more contrast, the quiet text and
+   the outlines of controls come up to nearly the brightness of the text. */
+
+@media (prefers-contrast: more) {
+  :root {
+    --muted: #ddd2ee;
+    --control-line: #cdb0fa;
+    --line: #6f5a94;
+    --line-strong: #8a76b0;
+  }
+}
+
+
+/* Systems that replace the colours of a page drop shadows and backgrounds, and
+   the handles and the frame depend on both. */
+
+@media (forced-colors: active) {
+  .selection {
+    border-color: CanvasText;
+    outline: 1px solid Canvas;
+  }
+
+  .handle::before {
+    background: CanvasText;
+    border-color: Canvas;
+  }
+
+  .shade {
+    outline: 200vmax solid rgba(0, 0, 0, 0.5);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  button,
+  input,
+  select {
+    transition: background-color 120ms, border-color 120ms;
+  }
+
+  /* A band of light crosses the crop button while the worker is busy. */
+  .action .primary.working {
+    background-image: linear-gradient(100deg, transparent 30%, rgba(180, 140, 242, 0.28) 50%, transparent 70%);
+    background-size: 220% 100%;
+    animation: working 1.4s linear infinite;
+  }
+
+  @keyframes working {
+    from { background-position: 120% 0; }
+    to { background-position: -120% 0; }
+  }
+}

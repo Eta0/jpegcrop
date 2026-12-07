@@ -1,0 +1,72 @@
+# SPDX-FileCopyrightText: 2026 Eta
+#
+# SPDX-License-Identifier: Zlib
+
+# This file gives the copyright and the license of every file that cannot
+# say so itself. Source files state theirs in a header, and the texts of the
+# licenses are in the LICENSES directory.
+
+version = 1
+
+# These files were written for this project. Most of their formats have no
+# comments, some are images, and .clang-format is kept free of additions.
+[[annotations]]
+path = [
+  "README.md",
+  ".clang-format",
+  "LICENSE",
+  "CMakePresets.json",
+  "site/manifest.webmanifest",
+  "site/icons/*.png",
+  "site/screenshots/*.jpg",
+]
+SPDX-FileCopyrightText = "2026 Eta"
+SPDX-License-Identifier = "Zlib"
+
+# This module holds the C library in wasm/libc and its tests, and nothing
+# from anyone else.
+[[annotations]]
+path = "test/libc-test.wasm"
+SPDX-FileCopyrightText = "2026 Eta"
+SPDX-License-Identifier = "Zlib"
+
+# This module is libjpeg-turbo compiled together with wasm/jpegcrop.c and
+# the C library in wasm/libc. The files of libjpeg-turbo that go into it are
+# all under the license of the Independent JPEG Group.
+[[annotations]]
+path = "site/jpegcrop.wasm"
+SPDX-FileCopyrightText = [
+  "1991-2020 Thomas G. Lane, Guido Vollbeding",
+  "2009-2026 D. R. Commander and the other authors of libjpeg-turbo",
+  "2026 Eta",
+]
+SPDX-License-Identifier = "IJG AND Zlib"
+
+# This module is the part of mozjpeg that reads and writes coefficients,
+# compiled together with wasm/jpegopt.c and the C library in wasm/libc. The
+# files of mozjpeg that go into it are all under the license of the
+# Independent JPEG Group.
+[[annotations]]
+path = "site/jpegopt.wasm"
+SPDX-FileCopyrightText = [
+  "1991-2020 Thomas G. Lane, Guido Vollbeding",
+  "2009-2024 D. R. Commander and the other authors of libjpeg-turbo",
+  "2014 Mozilla Corporation",
+  "2026 Eta",
+]
+SPDX-License-Identifier = "IJG AND Zlib"
+
+# The site ships the two libraries' license documents for visitors to read.
+# They are unchanged copies from the source trees.
+[[annotations]]
+path = "site/licenses/README.ijg"
+SPDX-FileCopyrightText = [
+  "1991-2020 Thomas G. Lane, Guido Vollbeding",
+  "2009-2026 D. R. Commander and the other authors of libjpeg-turbo",
+]
+SPDX-License-Identifier = "IJG"
+
+[[annotations]]
+path = ["site/licenses/libjpeg-turbo-LICENSE.md", "site/licenses/mozjpeg-LICENSE.md"]
+SPDX-FileCopyrightText = "2009-2026 D. R. Commander and the other authors of libjpeg-turbo"
+SPDX-License-Identifier = "IJG AND BSD-3-Clause"

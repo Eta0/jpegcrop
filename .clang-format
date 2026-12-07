@@ -1,0 +1,18 @@
+BasedOnStyle: Google
+
+IndentWidth: 4
+ContinuationIndentWidth: 4
+ColumnLimit: 100
+AlignAfterOpenBracket: BlockIndent
+BinPackArguments: false
+BinPackParameters: false
+AllowAllArgumentsOnNextLine: false
+AllowAllParametersOfDeclarationOnNextLine: false
+AllowShortFunctionsOnASingleLine: None
+AllowShortIfStatementsOnASingleLine: Never
+InsertBraces: true
+PointerAlignment: Right
+DerivePointerAlignment: true
+SpacesBeforeTrailingComments: 2
+IncludeBlocks: Preserve
+AccessModifierOffset: -4

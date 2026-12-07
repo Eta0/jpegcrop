@@ -1,0 +1,12 @@
+<!--
+  SPDX-FileCopyrightText: 2026 Eta
+
+  SPDX-License-Identifier: Zlib
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#291d3a"/>
+  <g transform="translate(256 256) scale(0.72) translate(-256 -256)">
+    <path d="M152 72v288h288M72 152h288v288" fill="none" stroke="#b48cf2" stroke-width="44"/>
+    <rect x="196" y="196" width="120" height="120" fill="#f0c75e"/>
+  </g>
+</svg>

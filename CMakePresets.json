@@ -1,0 +1,30 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": { "major": 3, "minor": 24, "patch": 0 },
+  "configurePresets": [
+    {
+      "name": "wasm",
+      "displayName": "WebAssembly modules",
+      "description": "Builds site/jpegcrop.wasm, site/jpegopt.wasm and test/libc-test.wasm with clang.",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/wasm",
+      "toolchainFile": "${sourceDir}/cmake/wasm32-freestanding.cmake"
+    },
+    {
+      "name": "native",
+      "displayName": "Native test of the C library",
+      "description": "Builds the test of wasm/libc for this machine, with sanitizers where the compiler has them.",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/native",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
+    }
+  ],
+  "buildPresets": [
+    { "name": "wasm", "configurePreset": "wasm" },
+    { "name": "native", "configurePreset": "native" }
+  ],
+  "testPresets": [
+    { "name": "wasm", "configurePreset": "wasm", "output": { "outputOnFailure": true } },
+    { "name": "native", "configurePreset": "native", "output": { "outputOnFailure": true } }
+  ]
+}

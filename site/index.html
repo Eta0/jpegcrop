@@ -1,0 +1,493 @@
+<!doctype html>
+<!--
+  SPDX-FileCopyrightText: 2026 Eta
+
+  SPDX-License-Identifier: Zlib
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <meta name="description" content="Crop JPEG images in your browser with no loss of quality. The pixels stay identical, the metadata is kept, and the files stay on your device.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Lossless JPEG crop">
+  <meta property="og:description" content="Crop JPEG images in your browser with no loss of quality. The pixels stay identical, the metadata is kept, and the files stay on your device.">
+  <title>Lossless JPEG crop</title>
+  <meta name="theme-color" content="#1d1529">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+
+<a class="skip-link" id="skip-link" href="#field-left" hidden>Skip to the crop settings</a>
+
+<header class="masthead">
+  <h1>Lossless JPEG crop</h1>
+  <p class="file-facts" id="file-facts" hidden>
+    <span class="file-name" id="file-name"></span>
+    <span id="file-summary"></span>
+  </p>
+  <div class="masthead-buttons">
+    <button type="button" class="quiet" id="open-help" aria-label="How it works" aria-haspopup="dialog">
+      <span class="long-label">How it works</span>
+      <span class="short-label" aria-hidden="true">?</span>
+    </button>
+    <button type="button" class="quiet" id="open-another" data-keys="Ctrl O" hidden>Open another</button>
+  </div>
+</header>
+
+<main class="welcome" id="welcome">
+  <div class="drop-target" id="drop-target">
+    <div class="blocks" aria-hidden="true">
+      <div class="blocks-frame"></div>
+    </div>
+    <h2>
+      <span data-for="keyboard">Drop a JPEG here</span>
+      <span data-for="touch">Open a JPEG</span>
+    </h2>
+    <p class="lede">
+      Draw a rectangle and save. The new file is built from the compressed
+      blocks of the original, so the pixels are identical and the metadata is
+      kept.
+    </p>
+    <p>
+      <button type="button" class="primary" id="choose-file">Choose files</button>
+    </p>
+    <p>
+      <button type="button" class="quiet" id="return-to-image" hidden></button>
+    </p>
+    <p class="problem" id="open-problem" role="alert" hidden></p>
+    <p class="hint" id="open-status" role="status" hidden></p>
+    <p class="aside">
+      Everything runs in this browser tab, so the files stay on your device.
+      Several images of the same size can be opened together and cropped
+      with one rectangle.
+      <span data-for="keyboard">You can also paste an image from the clipboard.</span>
+    </p>
+  </div>
+</main>
+
+<p class="problem startup-problem" id="startup-problem">
+  The page has not started. It needs JavaScript and a current browser, and it
+  has to be served by a web server. Browsers do not load its scripts when it
+  is opened as a local file.
+</p>
+
+<main class="workspace" id="workspace" hidden>
+  <section class="stage-column" aria-label="Image">
+    <div class="stage" id="stage">
+      <div class="canvas" id="canvas">
+        <img class="picture" id="picture" alt="" draggable="false">
+        <canvas class="picture" id="picture-fallback" role="img" hidden></canvas>
+        <div class="block-grid" id="block-grid"></div>
+        <div class="shade" id="shade"></div>
+      </div>
+      <div class="selection" id="selection" tabindex="0" role="group"
+           aria-label="Crop rectangle" aria-describedby="selection-keys">
+        <svg class="guides" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <path class="guide-shadow" id="guide-shadow"/>
+          <path class="guide-line" id="guide-line"/>
+        </svg>
+        <button type="button" class="handle" data-x="0" data-y="0" aria-label="Top left corner" aria-describedby="handle-keys"></button>
+        <button type="button" class="handle" data-x="0.5" data-y="0" aria-label="Top edge" aria-describedby="handle-keys"></button>
+        <button type="button" class="handle" data-x="1" data-y="0" aria-label="Top right corner" aria-describedby="handle-keys"></button>
+        <button type="button" class="handle" data-x="1" data-y="0.5" aria-label="Right edge" aria-describedby="handle-keys"></button>
+        <button type="button" class="handle" data-x="1" data-y="1" aria-label="Bottom right corner" aria-describedby="handle-keys"></button>
+        <button type="button" class="handle" data-x="0.5" data-y="1" aria-label="Bottom edge" aria-describedby="handle-keys"></button>
+        <button type="button" class="handle" data-x="0" data-y="1" aria-label="Bottom left corner" aria-describedby="handle-keys"></button>
+        <button type="button" class="handle" data-x="0" data-y="0.5" aria-label="Left edge" aria-describedby="handle-keys"></button>
+        <output class="size-tag" id="size-tag" aria-hidden="true"></output>
+      </div>
+      <p class="problem stage-problem" id="stage-problem" role="alert" hidden></p>
+      <p class="drop-hint" aria-hidden="true">Drop to open</p>
+    </div>
+    <div class="stage-bar">
+      <div class="member-choice" id="member-choice" role="group" aria-label="Images" hidden>
+        <button type="button" class="quiet" id="member-previous" aria-label="Previous image" data-tip="Previous image" data-keys="Key Page Up">‹</button>
+        <select id="member" aria-label="Image shown"></select>
+        <button type="button" class="quiet" id="member-next" aria-label="Next image" data-tip="Next image" data-keys="Key Page Down">›</button>
+        <output id="member-count" aria-hidden="true"></output>
+      </div>
+      <div class="zoom" role="group" aria-label="Zoom">
+        <button type="button" class="quiet" id="zoom-out" aria-label="Zoom out" data-tip="Zoom out" data-keys="Key −">−</button>
+        <output id="zoom-level" aria-label="Zoom level">100%</output>
+        <button type="button" class="quiet" id="zoom-in" aria-label="Zoom in" data-tip="Zoom in" data-keys="Key +">+</button>
+        <button type="button" class="quiet" id="zoom-fit" data-tip="Fit the image to the window" data-keys="Key 0">Fit</button>
+        <button type="button" class="quiet" id="zoom-actual" aria-label="Zoom to 100%" data-tip="One screen pixel for each image pixel" data-keys="Key 1">100%</button>
+        <button type="button" class="quiet" id="zoom-rectangle" aria-label="Zoom to the rectangle" data-tip="Fill the view with the rectangle" data-keys="Key 2">Rectangle</button>
+      </div>
+      <label class="guide-choice">Guides
+        <select id="guides">
+          <option value="none">None</option>
+          <option value="thirds">Thirds</option>
+          <option value="golden">Golden ratio</option>
+          <option value="centre">Centre lines</option>
+          <option value="diagonals">Diagonals</option>
+          <option value="triangles">Golden triangles</option>
+        </select>
+      </label>
+      <p class="stage-help" id="stage-help">
+        Drag the handles, or drag outside the rectangle to draw a new one.
+        <span data-for="keyboard">
+          Ctrl and a drag draws one anywhere. Shift keeps the proportions
+          and Alt resizes from the centre.
+        </span>
+        <span data-for="touch">
+          Tap twice inside it to select the whole image. Pinch to zoom, and
+          drag with two fingers to move the view.
+        </span>
+      </p>
+      <p class="stage-note" id="stage-note" role="status" hidden></p>
+    </div>
+  </section>
+
+  <aside class="panel" aria-label="Crop settings">
+    <div class="panel-scroll">
+      <section class="group" aria-labelledby="crop-heading">
+        <div class="group-head">
+          <h2 id="crop-heading">Crop</h2>
+          <button type="button" class="quiet small" id="select-all" data-tip="Select the whole image" data-keys="Ctrl A">Whole image</button>
+          <button type="button" class="quiet small" id="undo" disabled data-tip="Undo the last change" data-keys="Ctrl Z">Undo</button>
+          <button type="button" class="quiet small" id="redo" disabled data-tip="Redo" data-keys="Ctrl Shift Z">Redo</button>
+        </div>
+        <div class="fields">
+          <label>Left <input type="number" id="field-left" min="0" step="1" inputmode="numeric"></label>
+          <label>Top <input type="number" id="field-top" min="0" step="1" inputmode="numeric"></label>
+          <label>Width <input type="number" id="field-width" min="1" step="1" inputmode="numeric"></label>
+          <label>Height <input type="number" id="field-height" min="1" step="1" inputmode="numeric"></label>
+        </div>
+        <div class="button-row" role="group" aria-labelledby="centre-label">
+          <span class="hint" id="centre-label">Centre</span>
+          <button type="button" class="quiet small" id="centre-across" aria-label="Centre across" data-tip="Centre the rectangle between left and right">Across</button>
+          <button type="button" class="quiet small" id="centre-down" aria-label="Centre down" data-tip="Centre the rectangle between top and bottom">Down</button>
+          <button type="button" class="quiet small" id="centre-both" aria-label="Centre both ways" data-tip="Centre the rectangle in the image" data-keys="Key C">Both</button>
+        </div>
+        <div class="shape-row">
+          <label class="shape">Shape
+            <select id="shape">
+              <option value="free">Free</option>
+              <option value="current">Lock current</option>
+              <option value="original">Same as the image</option>
+              <option value="1:1">Square</option>
+              <option value="5:4">5 : 4</option>
+              <option value="4:3">4 : 3</option>
+              <option value="3:2">3 : 2</option>
+              <option value="16:9">16 : 9</option>
+              <option value="2:1">2 : 1</option>
+            </select>
+          </label>
+          <button type="button" class="quiet" id="shape-turn" aria-pressed="false" disabled data-tip="Swap width and height" data-keys="Key X">Turn</button>
+          <button type="button" class="tip-button" aria-expanded="false" aria-controls="tip-shape" aria-label="About shapes">?</button>
+        </div>
+        <p class="tip" id="tip-shape" hidden>
+          Shape fixes the ratio of width to height, and Turn swaps the two.
+          Lock current keeps the proportions of the rectangle as it is now.
+          <span data-for="keyboard">Holding Shift while you drag a corner does the same for one drag.</span>
+        </p>
+        <div class="shape-row">
+          <label class="shape">Preset
+            <select id="preset" disabled>
+              <option value="">None for this shape</option>
+            </select>
+          </label>
+          <button type="button" class="tip-button" aria-expanded="false" aria-controls="tip-presets" aria-label="About presets">?</button>
+        </div>
+        <form class="preset-form" id="preset-form" hidden>
+          <label class="shape">Name of the preset
+            <input type="text" id="preset-name" maxlength="60" autocomplete="off" required>
+          </label>
+          <button type="submit" class="quiet" id="preset-confirm">Save</button>
+          <button type="button" class="quiet" id="preset-cancel">Cancel</button>
+        </form>
+        <p class="tip" id="tip-presets" hidden>
+          A preset keeps the rectangle under a name. It is listed again for
+          every image of about the same proportions, and is scaled when
+          the size differs. Presets stay in this browser, and How it works
+          lists all of them. Copy link puts the rectangle in the address of
+          the page, and an image opened from that address gets the
+          rectangle when it opens.
+        </p>
+        <div class="button-row">
+          <button type="button" class="quiet small" id="preset-save" aria-expanded="false" aria-controls="preset-form">Save as preset</button>
+          <button type="button" class="quiet small" id="preset-delete" aria-disabled="true">Delete</button>
+          <button type="button" class="quiet small" id="preset-link">Copy link</button>
+        </div>
+        <div class="button-row">
+          <p class="hint" id="preset-status" role="status"></p>
+          <button type="button" class="quiet small" id="preset-undo" hidden>Undo</button>
+        </div>
+        <p class="keeps" id="keeps"></p>
+        <div class="hint-row">
+          <p class="hint" id="grid-hint"></p>
+          <button type="button" class="tip-button" aria-expanded="false" aria-controls="tip-edges" aria-label="About the gold edges">?</button>
+        </div>
+        <p class="tip" id="tip-edges" hidden>
+          A JPEG is stored in blocks, and the new file starts with a whole
+          block. So the two edges that meet at the first block move in block
+          steps. They are drawn thicker and in gold. The other two edges can
+          sit on any pixel.
+        </p>
+        <div class="hint-row">
+          <label class="check">
+            <input type="checkbox" id="whole-blocks">
+            <span>Snap all four edges</span>
+          </label>
+          <button type="button" class="tip-button" aria-expanded="false" aria-controls="tip-snap" aria-label="About snapping all four edges">?</button>
+        </div>
+        <p class="tip" id="tip-snap" hidden>
+          A block cut through by an edge is copied whole, and viewers hide
+          the part past the edge. With this on, every edge is on a block
+          boundary, so the file contains exactly the pixels inside the rectangle.
+        </p>
+      </section>
+
+      <section class="group" aria-labelledby="kept-heading">
+        <h2 id="kept-heading">Kept with the image</h2>
+        <p class="hint" id="contents-status" role="status">Reading the file.</p>
+        <p class="problem" id="file-warning" role="status" hidden></p>
+        <div id="segment-list" class="check-list"></div>
+
+        <div class="choice" id="thumbnail-choice" hidden>
+          <div class="hint-row">
+            <label class="choice-title" for="thumbnails">Embedded thumbnail</label>
+            <button type="button" class="tip-button" aria-expanded="false" aria-controls="tip-thumbnail" aria-label="About embedded thumbnails">?</button>
+          </div>
+          <select id="thumbnails" aria-describedby="thumbnail-hint">
+            <option value="redraw">Redraw from the crop</option>
+            <option value="remove">Remove</option>
+            <option value="keep">Leave as it is</option>
+          </select>
+          <small id="thumbnail-hint"></small>
+          <p class="tip" id="tip-thumbnail" hidden>
+            File browsers show this small preview before they open the
+            image. Redrawing makes it match the crop. Leaving it keeps the
+            old preview, which shows the whole frame.
+          </p>
+        </div>
+
+        <div class="choice" id="trailing-choice" hidden>
+          <div class="hint-row">
+            <label class="choice-title" for="trailing">Data after the image</label>
+            <button type="button" class="tip-button" aria-expanded="false" aria-controls="tip-trailing" aria-label="About data after the image">?</button>
+          </div>
+          <select id="trailing" aria-describedby="trailing-hint">
+            <option value="drop">Leave out</option>
+            <option value="keep">Keep</option>
+          </select>
+          <small id="trailing-hint"></small>
+          <p class="tip" id="tip-trailing" hidden>
+            Cameras and phones add previews, HDR gain maps and motion clips
+            after the image. They show the whole frame, so they are left out
+            by default. Keeping them copies them unchanged.
+          </p>
+        </div>
+      </section>
+    </div>
+
+    <div class="action">
+      <p class="problem" id="crop-problem" role="alert" hidden></p>
+      <div class="problem" id="crop-warnings" role="status" hidden></div>
+      <p class="saved" id="saved" role="status" hidden></p>
+      <div class="hint-row">
+        <label class="check">
+          <input type="checkbox" id="optimize">
+          <span>Optimize for size</span>
+        </label>
+        <button type="button" class="tip-button" aria-expanded="false" aria-controls="tip-optimize" aria-label="About optimizing for size">?</button>
+      </div>
+      <p class="tip" id="tip-optimize" hidden>
+        Repacks the image data as progressive scans, using the layout that
+        gives the smallest file. The file is usually a few percent smaller and
+        the pixels are identical. The original scan layout and restart markers
+        are replaced.
+      </p>
+      <div class="save-choice" id="save-as-choice" hidden>
+        <div class="save-as">
+          <label for="save-as">Save as</label>
+          <select id="save-as">
+            <option value="zip">One ZIP file</option>
+            <option value="folder">Files in a folder</option>
+            <option value="separate">Separate downloads</option>
+          </select>
+          <button type="button" class="tip-button" aria-expanded="false" aria-controls="tip-save-as" aria-label="About saving several files">?</button>
+        </div>
+        <p class="tip" id="tip-save-as" hidden>
+          The rectangle and the choices above apply to every open image. A
+          ZIP file contains all the crops in one download. Saving to a folder
+          asks you to pick one, and existing files in it are kept. With
+          separate downloads the browser may ask for permission to save
+          several files.
+        </p>
+      </div>
+      <div class="crop-row">
+        <button type="button" class="primary" id="crop" data-keys="Ctrl S, or Enter with the rectangle in focus">Crop and save</button>
+        <button type="button" class="quiet" id="stop" hidden>Stop</button>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<dialog class="help" id="help" aria-labelledby="help-title">
+  <div class="help-head">
+    <h2 id="help-title">How it works</h2>
+    <form method="dialog">
+      <button type="submit" class="quiet small">Close</button>
+    </form>
+  </div>
+  <p>
+    A JPEG stores an image as a grid of small blocks, each compressed on its
+    own. This page builds the cropped file from the blocks inside your
+    rectangle, copied unchanged. The pixels of the new file are identical to
+    those of the original, so repeated crops lose no quality.
+  </p>
+  <h3>Edges</h3>
+  <p>
+    Blocks are copied whole, so the crop starts on a block boundary. The two
+    thicker gold edges move in block steps, which are 8 or 16 px in most
+    files. The two thin white edges can sit on any pixel. Where a white edge
+    cuts through a block, the rest of that block stays in the file and viewers
+    hide it. Snap all four edges puts every edge on a boundary.
+  </p>
+  <h3>What is kept</h3>
+  <p>
+    The quantization tables, chroma sampling, progressive scans and restart
+    markers of the original are reused. Huffman tables are optimized for
+    the cropped data on every save, which changes no pixel. Metadata is
+    copied byte for byte. Exif size fields are set to the new size, and an
+    embedded thumbnail is redrawn from the crop so that file browsers show
+    the right image. Cameras and phones store previews, HDR gain maps and
+    motion clips of the whole frame after the image. Those are left out by
+    default and can be kept.
+  </p>
+  <h3>Optimizing for size</h3>
+  <p>
+    With Optimize for size ticked, mozjpeg repacks the copied blocks. It tries
+    several progressive scan layouts and keeps the smallest, with Huffman
+    tables fitted to each scan. The blocks are unchanged, so the pixels are
+    too. If the result is larger, which happens with files that use arithmetic
+    coding, the plain crop is saved.
+  </p>
+  <h3>Several images at once</h3>
+  <p>
+    Choose <span data-for="keyboard">or drop</span> several files to crop them all with one rectangle. This
+    works for files that store an image of the same size with the same
+    rotation, such as a burst from one camera or a set of screenshots. When
+    the files differ, the largest matching group opens and the page lists the
+    files it left out. The arrows under the image step through the files, so
+    that you can check the rectangle against each image. The crops are saved
+    as one ZIP file, as files in a folder of your choice, or as separate
+    downloads. If a file of the same name is already in the folder, a number
+    is added to the new one.
+  </p>
+  <h3>Presets and links</h3>
+  <p>
+    Save as preset keeps the current rectangle under a name of your
+    choice. The preset is listed for every image whose width and height
+    are in about the same proportion, within one percent. On an image of
+    the same size it gives the same rectangle, and on another size the
+    rectangle is scaled. Saving under a name that is in use replaces that
+    preset. Presets are kept in this browser on this device.
+  </p>
+  <p>
+    Copy link puts the rectangle in the address of the page. Every image
+    opened from that address starts with the rectangle, so a bookmark of it serves for a frequent crop, and the link can be sent to
+    someone else.
+  </p>
+  <p id="all-presets-count"></p>
+  <ul class="all-presets" id="all-presets-list" aria-labelledby="all-presets-count"></ul>
+  <div class="button-row">
+    <button type="button" class="quiet small" id="all-presets-delete" hidden>Delete all presets</button>
+    <p class="hint" id="all-presets-status" role="status"></p>
+    <button type="button" class="quiet small" id="all-presets-undo" hidden>Undo</button>
+  </div>
+  <h3>Back and forward</h3>
+  <p>
+    The browser's back and forward buttons step through the images opened during a visit, and each image returns with its rectangle unchanged. Back
+    from the first image shows the start screen, which then has a button
+    that returns to the image. Back also closes this help.
+  </p>
+  <h3>Installing</h3>
+  <p>
+    This page can be installed as an app in browsers that support it. After
+    the first visit it works offline. An installed copy can open JPEG files
+    from the file manager on a computer and receive images shared from other
+    apps on a phone.
+  </p>
+  <p>
+    <button type="button" class="quiet" id="install" hidden>Install this page</button>
+  </p>
+  <h3>
+    <span data-for="keyboard">Mouse and touch</span>
+    <span data-for="touch">Touch</span>
+  </h3>
+  <dl class="keys">
+    <dt>Drag a handle</dt><dd>Resize. Near an edge of the image the handle snaps to it.</dd>
+    <dt>Drag inside</dt><dd>Move the rectangle.</dd>
+    <dt>Drag outside</dt><dd>Draw a new rectangle.</dd>
+    <dt data-for="keyboard">Shift</dt><dd data-for="keyboard">Keep the proportions while resizing, draw a square, or move along one axis.</dd>
+    <dt data-for="keyboard">Alt</dt><dd data-for="keyboard">Resize or draw from the centre.</dd>
+    <dt data-for="keyboard">Space, mid drag</dt><dd data-for="keyboard">Move the rectangle while still dragging.</dd>
+    <dt data-for="keyboard">Ctrl, then drag inside</dt><dd data-for="keyboard">Draw a new rectangle where a drag would move this one.</dd>
+    <dt data-for="keyboard">Ctrl, mid drag</dt><dd data-for="keyboard">Switch off snapping to the edges of the image.</dd>
+    <dt data-for="keyboard">Double click a handle</dt><dd data-for="keyboard">Move it to the edge of the image.</dd>
+    <dt data-for="touch">Tap a handle twice</dt><dd data-for="touch">Move it to the edge of the image.</dd>
+    <dt data-for="keyboard">Double click inside</dt><dd data-for="keyboard">Select the whole image.</dd>
+    <dt data-for="touch">Tap twice inside</dt><dd data-for="touch">Select the whole image.</dd>
+    <dt data-for="keyboard">Scroll or pinch</dt><dd data-for="keyboard">Zoom.</dd>
+    <dt data-for="touch">Pinch</dt><dd data-for="touch">Zoom.</dd>
+    <dt data-for="keyboard">Space and drag, or two fingers</dt><dd data-for="keyboard">Pan.</dd>
+    <dt data-for="touch">Drag with two fingers</dt><dd data-for="touch">Pan.</dd>
+  </dl>
+  <h3 data-for="keyboard">Keys</h3>
+  <p data-for="keyboard">
+    These work while the rectangle or one of its handles has the focus. F1
+    opens this help from anywhere.
+  </p>
+  <dl class="keys" data-for="keyboard">
+    <dt>Arrows</dt><dd>Move the rectangle or the focused handle one step, or ten with Shift.</dd>
+    <dt>Enter, Ctrl S</dt><dd>Crop and save. Ctrl S works anywhere on the page.</dd>
+    <dt>Ctrl O</dt><dd>Open other files. This also works anywhere on the page.</dd>
+    <dt>Escape</dt><dd>Cancel the current drag. With no drag under way, select the whole image.</dd>
+    <dt>X</dt><dd>Turn the shape.</dd>
+    <dt>O</dt><dd>Step through the guides.</dd>
+    <dt>Ctrl A</dt><dd>Select the whole image.</dd>
+    <dt>Ctrl Z, Ctrl Shift Z</dt><dd>Undo and redo. These work anywhere on the page.</dd>
+    <dt>+ and −</dt><dd>Zoom in and out.</dd>
+    <dt>0, 1 and 2</dt><dd>Fit the image to the window, show it at 100%, or fill the window with the rectangle.</dd>
+    <dt>C</dt><dd>Centre the rectangle in the image. The gold edges stay on their block steps, so it can end up a few pixels off the exact middle.</dd>
+    <dt>Page Up, Page Down</dt><dd>Show the previous or the next image when several are open. The comma and period keys do the same.</dd>
+  </dl>
+  <p class="credit">
+    Built on libjpeg-turbo and mozjpeg, compiled to WebAssembly. This
+    software is based in part on the work of the Independent JPEG Group. The
+    license terms of
+    <a href="licenses/libjpeg-turbo-LICENSE.md">libjpeg-turbo</a> and
+    <a href="licenses/mozjpeg-LICENSE.md">mozjpeg</a> are included with this page.
+  </p>
+  <p class="credit">
+    The source code of this page is at
+    <a href="https://github.com/Eta0/jpegcrop" target="_blank" rel="noopener">github.com/Eta0/jpegcrop</a>.
+  </p>
+</dialog>
+
+<p class="visually-hidden" id="selection-keys">
+  Arrow keys move it. Enter crops and saves.
+</p>
+<p class="visually-hidden" id="handle-keys">
+  Arrow keys move this handle.
+</p>
+<p class="visually-hidden" id="announcer" aria-live="polite"></p>
+<div class="tooltip" id="tooltip" aria-hidden="true" hidden></div>
+
+<input type="file" id="file-input" accept="image/jpeg,.jpg,.jpeg,.jpe,.jfif" multiple hidden>
+
+</body>
+</html>

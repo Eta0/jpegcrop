@@ -1,0 +1,34 @@
+# SPDX-FileCopyrightText: 2026 Eta
+#
+# SPDX-License-Identifier: Zlib
+
+# Text files are stored and checked out with LF line endings on every system,
+# so that the formatter and the tests see the same bytes on Windows as on
+# Linux.
+* text=auto eol=lf
+
+# These files are binary. Git usually detects this by itself, and stating it
+# here keeps such a file from ever being converted or merged as text.
+*.wasm binary
+*.png binary
+*.jpg binary
+
+# The WebAssembly modules are build output, kept in the repository beside the
+# code that loads them. GitHub collapses generated files in a diff.
+site/jpegcrop.wasm linguist-generated
+site/jpegopt.wasm linguist-generated
+test/libc-test.wasm linguist-generated
+
+# The screenshots are captures of the running page.
+site/screenshots/*.jpg linguist-generated
+
+# These license documents are unchanged copies from libjpeg-turbo and mozjpeg.
+site/licenses/** linguist-vendored
+
+# Git has hunk header patterns for these languages and applies them only when
+# asked to.
+*.c diff=cpp
+*.h diff=cpp
+*.css diff=css
+*.html diff=html
+*.md diff=markdown
