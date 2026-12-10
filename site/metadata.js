@@ -924,7 +924,8 @@ function editPhotoshopThumbnail(segments, job, warnings) {
         // thumbnail always takes the current identifier.
         const head = resource.head.slice();
         new DataView(head.buffer).setUint16(4, PHOTOSHOP_THUMBNAIL);
-        edited.push({head, identifier: PHOTOSHOP_THUMBNAIL, data: photoshopThumbnailData(thumbnail)}
+        edited.push(
+            {head, identifier: PHOTOSHOP_THUMBNAIL, data: photoshopThumbnailData(thumbnail)}
         );
         redrawn = true;
     }
@@ -1119,7 +1120,8 @@ export function buildOutput(job) {
             data = job.thumbnails === 'redraw' ? redrawJfxx(job) : null;
             if (data === null) {
                 if (job.thumbnails === 'redraw') {
-                    warnings.push('The JFXX thumbnail was removed, because it could not be redrawn.'
+                    warnings.push(
+                        'The JFXX thumbnail was removed, because it could not be redrawn.'
                     );
                 }
                 continue;

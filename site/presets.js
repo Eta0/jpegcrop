@@ -111,8 +111,10 @@ export function parse(text) {
         return [];
     }
     return list.filter((entry) => entry !== null && typeof entry === 'object')
-        .map(({name, width, height, left, top, right, bottom
-             }) => ({name, width, height, left, top, right, bottom}))
+        .map(
+            ({name, width, height, left, top, right, bottom}) =>
+                ({name, width, height, left, top, right, bottom})
+        )
         .filter(
             (preset) => typeof preset.name === 'string' && preset.name !== '' &&
                 preset.width !== null && isSound(preset)

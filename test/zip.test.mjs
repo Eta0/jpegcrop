@@ -92,9 +92,9 @@ function readZip(archive) {
 }
 
 async function check(widest) {
-    const archive =
-        new Uint8Array(await buildZip(entries, new Date(2026, 0, 2, 3, 4, 6), widest).arrayBuffer()
-        );
+    const archive = new Uint8Array(
+        await buildZip(entries, new Date(2026, 0, 2, 3, 4, 6), widest).arrayBuffer()
+    );
     const found = readZip(archive);
     assert.deepEqual(found.map((entry) => entry.name), files.map((file) => file.name));
     for (const [index, entry] of found.entries()) {
