@@ -1,4 +1,4 @@
-# Lossless JPEG crop
+# Lossless JPEG Crop
 
 This is a static web page that crops JPEG images without re-encoding them,
 like `jpegtran -crop`. A JPEG file stores an image as a grid of small blocks

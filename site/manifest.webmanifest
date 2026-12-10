@@ -1,6 +1,6 @@
 {
-  "name": "Lossless JPEG crop",
-  "short_name": "JPEG crop",
+  "name": "Lossless JPEG Crop",
+  "short_name": "JPEG Crop",
   "description": "Crop JPEG images in your browser with no loss of quality. The pixels stay identical, the metadata is kept, and the files stay on your device.",
   "id": "./",
   "start_url": "./",
